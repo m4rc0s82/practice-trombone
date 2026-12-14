@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-title" content="Trombón">
 <meta name="theme-color" content="#ffcf3a">
 <title>Trombón en casa</title>
-<meta name="claude:search" content="Una app de práctica de trombón para niños: escucha por el micrófono, comprueba si cada nota es correcta y la ilumina en verde o rojo sobre un pentagrama en clave de fa. Muestra la posición de vara de cada nota con un trombón dibujado, un afinador sencillo, estrellas por canción, racha de días, reto diario y un mini juego de posiciones.">
+<meta name="claude:search" content="Una app de práctica de trombón para niños: escucha por el micrófono, comprueba si cada nota es correcta y la ilumina en verde o rojo sobre un pentagrama en clave de fa. Muestra la posición de vara de cada nota con un trombón dibujado, un afinador sencillo, estrellas por canción, racha de días, reto diario, un mini juego de posiciones y un modo para explorar la vara viendo cómo se mueve a cada posición.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap">
 <style>
@@ -61,7 +61,10 @@ button.ghost{background:transparent;box-shadow:none}
 #msg{font-size:22px;font-weight:800;min-height:34px}
 .bar{height:14px;border-radius:7px;background:var(--line);overflow:hidden;margin-top:8px}
 .bar i{display:block;height:100%;width:0;background:var(--ok);border-radius:7px}
-#slide svg{width:100%;height:auto;display:block}
+#slide svg,.tb svg{width:100%;height:auto;display:block}
+.vara{transition:transform .6s cubic-bezier(.4,1.4,.5,1)}
+.tb{max-width:720px;margin:0 auto}
+.posbtns button.sel{background:var(--brass);color:#22183a}
 label{font-weight:700}
 input[type=range]{width:180px;accent-color:var(--red);height:44px}
 .hide{display:none!important}
@@ -75,7 +78,7 @@ input[type=range]{width:180px;accent-color:var(--red);height:44px}
 .posbtns button.bad{background:var(--red);color:#fff}
 .pulse{animation:p 1s ease-in-out infinite}
 @keyframes p{50%{opacity:.35}}
-@media(prefers-reduced-motion:reduce){.pulse{animation:none}.needle{transition:none}#staffWrap{scroll-behavior:auto}}
+@media(prefers-reduced-motion:reduce){.vara{transition:none}.pulse{animation:none}.needle{transition:none}#staffWrap{scroll-behavior:auto}}
 </style>
 </head>
 <body>
@@ -145,8 +148,29 @@ input[type=range]{width:180px;accent-color:var(--red);height:44px}
   </div>
   <div class="panel" style="margin-top:12px;text-align:center">
     <svg id="gstaff" height="200" style="display:block;margin:0 auto"></svg>
+    <div class="tb" id="gslide"></div>
     <p id="gmsg" style="font-size:24px;font-weight:800;min-height:36px">Toca el número de la posición de vara</p>
     <div class="posbtns" id="posbtns"></div>
+  </div>
+</section>
+
+<!-- EXPLORE -->
+<section id="explore" class="hide">
+  <div class="top">
+    <button class="ghost" id="eback">‹ Volver</button>
+    <h2 style="margin:0">Explora la vara</h2>
+    <span></span>
+  </div>
+  <div class="panel" style="margin-top:12px;text-align:center">
+    <div class="tb" id="eslide"></div>
+    <p id="emsg" style="font-size:22px;font-weight:800;min-height:34px">Toca un número y mira cómo se mueve la vara</p>
+    <div class="posbtns" id="eposbtns"></div>
+    <div id="estaffWrap" style="overflow-x:auto;margin-top:14px"><svg id="estaff" height="200" style="display:block;margin:0 auto"></svg></div>
+    <div class="row" style="justify-content:center;margin-top:10px">
+      <button id="eplay">Escuchar estas notas</button>
+      <button class="blue" id="etour">Recorrer de 1 a 7</button>
+    </div>
+    <p class="note">Con la vara quieta salen varias notas: cambian según cómo soplas y pones los labios.</p>
   </div>
 </section>
 
@@ -208,7 +232,7 @@ const stars=(n)=>[1,2,3].map(i=>star(i<=n)).join('');
 let gid=0;
 function tromboneSVG(pos,big){ // vara: posición 1 (cerrada) a 7 (fuera)
  const k=++gid,off=(pos-1)*34;
- const marks=[1,2,3,4,5,6,7].map(i=>{const x=150-(i-1)*34;return`<g><line x1="${x}" y1="122" x2="${x}" y2="132" stroke="var(--soft)" stroke-width="2"/><text x="${x}" y="152" text-anchor="middle" font-size="18" font-weight="800" fill="${i==pos?'var(--red)':'var(--soft)'}">${i}</text></g>`}).join('');
+ const marks=[1,2,3,4,5,6,7].map(i=>{const x=102-(i-1)*34;return`<g><line x1="${x}" y1="122" x2="${x}" y2="132" stroke="var(--soft)" stroke-width="2"/><text data-p="${i}" x="${x}" y="152" text-anchor="middle" font-size="18" font-weight="800" fill="${i==pos?'var(--red)':'var(--soft)'}">${i}</text></g>`}).join('');
  return`<svg viewBox="-110 0 720 ${big?160:160}" role="img" aria-label="Trombón con la vara en posición ${pos}">
  <defs><linearGradient id="br${k}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe27a"/><stop offset="1" stop-color="#d99a14"/></linearGradient>
  <linearGradient id="bl${k}" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#f7c948"/><stop offset="1" stop-color="#ffe9a0"/></linearGradient></defs>
@@ -222,7 +246,7 @@ function tromboneSVG(pos,big){ // vara: posición 1 (cerrada) a 7 (fuera)
  <!-- tubos interiores de la vara -->
  <path d="M150 60 H310 M150 96 H310" stroke="#e7b83a" stroke-width="6" stroke-linecap="round"/>
  <!-- vara exterior que se mueve -->
- <g style="transform:translateX(${-off}px);transition:transform .35s ease">
+ <g class="vara" style="transform:translateX(${-off}px)">
   <path d="M290 60 H120 a18 18 0 0 0 0 36 H290" stroke="url(#br${k})" stroke-width="11" fill="none" stroke-linecap="round"/>
   <rect x="180" y="60" width="8" height="36" rx="3" fill="#c98a10"/>
   <circle cx="102" cy="78" r="5" fill="#c98a10"/>
@@ -232,6 +256,11 @@ function tromboneSVG(pos,big){ // vara: posición 1 (cerrada) a 7 (fuera)
  ${marks}
  </svg>`}
 
+function setSlide(el,pos){
+ if(!el.querySelector('.vara'))el.innerHTML=tromboneSVG(1);
+ el.querySelector('.vara').style.transform=`translateX(${-(pos-1)*34}px)`;
+ for(const t of el.querySelectorAll('text[data-p]'))t.setAttribute('fill',t.dataset.p==pos?'var(--red)':'var(--soft)');
+}
 const GAP=14,BOT=112,X0=78,DX=72;
 const stepOf=n=>n.o*7+LI.indexOf(n.l);
 const yOf=n=>BOT-(stepOf(n)-18)*GAP/2;
@@ -280,7 +309,7 @@ function detect(){
 
 /* ============ PANTALLAS ============ */
 const $=id=>document.getElementById(id);
-function show(id){for(const s of['home','play','game'])$(s).classList.toggle('hide',s!=id);window.scrollTo(0,0)}
+function show(id){for(const s of['home','play','game','explore'])$(s).classList.toggle('hide',s!=id);window.scrollTo(0,0)}
 
 function renderHome(){
  $('streakN').textContent=streak();$('streakT').textContent=streak()==1?'día seguido':'días seguidos';
@@ -288,10 +317,11 @@ function renderHome(){
  const r=reto(),retoDone=save.reto==today();
  const cards=[...SONGS.map(s=>`<div class="card"><span class="t">${s.title}</span><span class="s">${s.sub}</span><div class="stars">${stars(save.stars[s.id]||0)}</div><button class="big" data-song="${s.id}">Tocar</button></div>`),
   `<div class="card"><span class="tag">Hoy</span><span class="t">${r.title}</span><span class="s">${retoDone?'¡Hecho! Mañana hay otro.':r.sub}</span><div class="stars">${stars(retoDone?3:0)}</div><button class="big" data-song="reto">Aceptar reto</button></div>`,
-  `<div class="card"><span class="tag">Juego</span><span class="t">¿En qué posición va?</span><span class="s">Mira la nota y toca la posición. Sin micro.</span><div class="stars">${stars(save.game||0)}</div><button class="blue" id="goGame">Jugar</button></div>`];
+  `<div class="card"><span class="tag">Juego</span><span class="t">¿En qué posición va?</span><span class="s">Mira la nota y toca la posición. Sin micro.</span><div class="stars">${stars(save.game||0)}</div><button class="blue" id="goGame">Jugar</button></div>`,
+  `<div class="card"><span class="tag">Aprende</span><span class="t">Explora la vara</span><span class="s">Mueve la vara de la 1 a la 7 y escucha qué notas salen en cada posición.</span><button class="blue" id="goExplore">Explorar</button></div>`];
  $('songs').innerHTML=cards.join('');
 }
-$('songs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.id=='goGame')return startGame();const id=b.dataset.song;openSong(id=='reto'?reto():SONGS.find(s=>s.id==id))});
+$('songs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.id=='goGame')return startGame();if(b.id=='goExplore')return startExplore();const id=b.dataset.song;openSong(id=='reto'?reto():SONGS.find(s=>s.id==id))});
 
 /* ---- práctica ---- */
 let song=null,notes=[],idx=0,res=[],running=false,raf=0,hist=[],hold=0,wrongHold=0,wrongNote='',needRelease=false,lastT=0;
@@ -300,7 +330,7 @@ function reset(){idx=0;res=notes.map(()=>0);stop();draw();$('msg').textContent='
 function draw(){
  staffSVG($('staff'),notes,{cur:idx<notes.length?idx:-1,color:i=>res[i]==1?'var(--ok)':res[i]==2?'var(--late)':res[i]==-1?'var(--red)':'var(--ink)'});
  $('prog').style.width=(100*res.filter(r=>r>0).length/notes.length)+'%';
- const n=notes[Math.min(idx,notes.length-1)];$('curName').textContent=esName(n);$('curPos').textContent=posOf(n);$('slide').innerHTML=tromboneSVG(posOf(n));
+ const n=notes[Math.min(idx,notes.length-1)];$('curName').textContent=esName(n);$('curPos').textContent=posOf(n);setSlide($('slide'),posOf(n));
  const wrap=$('staffWrap');wrap.scrollLeft=Math.max(0,X0+idx*DX-wrap.clientWidth/2);
 }
 async function start(){
@@ -363,14 +393,30 @@ $('posbtns').innerHTML=[1,2,3,4,5,6,7].map(i=>`<button data-p="${i}">${i}</butto
 function startGame(){gameOn=true;gq=0;gscore=0;show('game');nextQ()}
 function nextQ(){glock=false;let s;do s=GPOOL[Math.floor(Math.random()*GPOOL.length)];while(gnote&&s==gnote.s);gnote=parseN(s);
  staffSVG($('gstaff'),[{...gnote,d:1}],{noPos:true,min:220});$('gscore').textContent=`${gq+1} / 10`;$('gmsg').textContent='¿Qué posición es '+esName(gnote)+'?';
- for(const b of $('posbtns').children)b.className=''}
+ for(const b of $('posbtns').children)b.className='';setSlide($('gslide'),1)}
 $('posbtns').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||glock)return;glock=true;const p=+b.dataset.p,ok=p==posOf(gnote);
- b.className=ok?'ok':'bad';if(!ok)$('posbtns').children[posOf(gnote)-1].className='ok';if(ok)gscore++;
+ b.className=ok?'ok':'bad';setSlide($('gslide'),p);if(!ok)setTimeout(()=>setSlide($('gslide'),posOf(gnote)),650);if(!ok)$('posbtns').children[posOf(gnote)-1].className='ok';if(ok)gscore++;
  $('gmsg').textContent=ok?'¡Correcto!':`Era la ${posOf(gnote)}ª posición`;
  setTimeout(()=>{gq++;if(gq<10)nextQ();else{const st=gscore>=9?3:gscore>=7?2:1;save.game=Math.max(save.game||0,st);markDay();
   $('oT').textContent=st==3?'¡Eres un crack!':'¡Bien jugado!';$('oS').innerHTML=stars(st);$('oP').textContent=`${gscore} de 10 posiciones acertadas.`;$('over').classList.remove('hide');
-  $('oAgain').onclick=()=>{$('over').classList.add('hide');startGame()}}},ok?700:1500)});
+  $('oAgain').onclick=()=>{$('over').classList.add('hide');startGame()}}},ok?1100:2000)});
 $('gback').onclick=()=>{gameOn=false;renderHome();show('home')};
+
+/* ---- explorar la vara ---- */
+let epos=1,etimer=0;
+$('eposbtns').innerHTML=[1,2,3,4,5,6,7].map(i=>`<button data-p="${i}">${i}</button>`).join('');
+function ePos(p){epos=p;setSlide($('eslide'),p);
+ for(const b of $('eposbtns').children)b.className=b.dataset.p==p?'sel':'';
+ const ns=Object.keys(POS).filter(k=>POS[k]==p).map(parseN).sort((a,b)=>a.midi-b.midi);
+ staffSVG($('estaff'),ns.map(n=>({...n,d:1})),{min:260});
+ $('emsg').textContent=`Posición ${p}: `+ns.map(esName).join(', ');
+ return ns}
+function playNotes(ns){const c=ctx();let t=c.currentTime+.05;for(const n of ns){tone(n.midi,t,.55);t+=.6}}
+function startExplore(){clearTimeout(etimer);show('explore');$('eslide').innerHTML='';ePos(1)}
+$('eposbtns').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;clearTimeout(etimer);ePos(+b.dataset.p)});
+$('eplay').onclick=()=>{const ns=Object.keys(POS).filter(k=>POS[k]==epos).map(parseN).sort((a,b)=>a.midi-b.midi);playNotes(ns)};
+$('etour').onclick=()=>{clearTimeout(etimer);let p=1;const step=()=>{const ns=ePos(p);playNotes(ns.slice(0,1));if(++p<=7)etimer=setTimeout(step,1300)};step()};
+$('eback').onclick=()=>{clearTimeout(etimer);renderHome();show('home')};
 
 renderHome();
 }
