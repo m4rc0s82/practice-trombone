@@ -189,8 +189,18 @@ input[type=range]{width:180px;accent-color:var(--red);height:44px}
 /* ============ CANCIONES ============
    Para añadir una: copia un bloque. Notas en concierto (clave de fa).
    "Bb2" = Si bemol, "Eb3" = Mi bemol, "F#3" = Fa sostenido.
-   ":2" = dura 2 tiempos (solo para «Escuchar canción»), "|" = barra de compás. */
+   ":2" = dura 2 tiempos (solo para «Escuchar canción»), "r" = silencio, "|" = barra de compás. */
 const SONGS=[
+ {id:'din-dan-don',title:'Din-Dan-Don',sub:'De clase · Mi♭ mayor · compases 1 a 32',tempo:100,
+  notes:'G3 G3 G3:2 | G3 G3 G3:2 | G3 Bb3 Eb3 F3 | G3:4 | Ab3 Ab3 Ab3 Ab3 | Ab3 G3 G3 G3 | G3 F3 F3 G3 | F3:2 Bb3:2 | '+
+        'G3 G3 G3:2 | G3 G3 G3:2 | G3 Bb3 Eb3 F3 | G3:4 | Ab3 Ab3 Ab3 Ab3 | Ab3 G3 G3 G3 | Bb3 Bb3 Ab3 F3 | Eb3:2 r:2 | '+
+        'Bb2 G3 F3 Eb3 | Bb2:3 Bb2 | Bb2 G3 F3 Eb3 | C3:3 r | C3 Ab3 G3 F3 | D3:3 Bb3 | C4 C4 Bb3 F3 | G3:3 r | '+
+        'Bb2 G3 F3 Eb3 | Bb2:3 Bb2 | Bb2 G3 F3 Eb3 | C3:3 r | C3 Ab3 G3 F3 | Bb3 Bb3 Bb3 Bb3 | C4 Bb3 Ab3 F3 | Eb3 r:3'},
+ {id:'gabeko-izar',title:'Gabeko Izar',sub:'De clase · Mi♭ mayor · en 3 (vals)',tempo:90,
+  notes:'Bb2 Eb3 Eb3 | Eb3:2 G3 | F3 D3 F3 | F3:2 Ab3 | G3 G3 G3 | G3:2 G3 | G3 Bb3 G3 | F3:2 r | '+
+        'Bb2 Eb3 Eb3 | Eb3:2 G3 | F3 D3 F3 | F3:2 Ab3 | G3 Bb3 G3 | F3 Ab3 F3 | Eb3:2 D3 | Eb3:2 r | '+
+        'Bb3 G3 Bb3 | Bb3:2 C4 | Ab3 F3 Ab3 | Ab3:2 Bb3 | G3 Eb3 G3 | G3:2 G3 | G3 Bb3 G3 | F3:2 r | '+
+        'Bb2 Eb3 Eb3 | Eb3:2 G3 | F3 D3 F3 | F3:2 Ab3 | G3 Bb3 G3 | F3 Ab3 F3 | Eb3:2 D3 | Eb3:2 r'},
  {id:'notas-largas',title:'Notas largas',sub:'Calentamiento: Si♭, Fa y Re',tempo:60,
   notes:'Bb2:4 | F3:4 | D3:4 | Bb2:4'},
  {id:'escala-sib',title:'Escala de Si♭',sub:'Subir y bajar, posición a posición',tempo:70,
@@ -207,7 +217,7 @@ const esName=n=>ES[n.l]+(n.a=='b'?'♭':n.a=='#'?'♯':'');
 /* posiciones de vara, trombón tenor sin transpositor */
 const POS={E2:7,F2:6,'F#2':5,G2:4,Ab2:3,A2:2,Bb2:1,B2:7,C3:6,'C#3':5,D3:4,Eb3:3,E3:2,F3:1,'F#3':5,G3:4,Ab3:3,A3:2,Bb3:1,B3:4,C4:3,'C#4':2,D4:1,Eb4:3,E4:2,F4:1};
 const posOf=n=>POS[n.s]??POS[NAMES[n.midi%12]+(Math.floor(n.midi/12)-1)]??'?';
-const parseSong=str=>{const out=[];let bar=false;for(const t of str.trim().split(/\s+/)){if(t=='|'){bar=true;continue}const[s,d]=t.split(':');out.push({...parseN(s),d:+(d||1),bar});bar=false}return out};
+const parseSong=str=>{const out=[];let bar=false;for(const t of str.trim().split(/\s+/)){if(t=='|'){bar=true;continue}const[s,d]=t.split(':');if(s=='r'){if(out.length)out[out.length-1].rest=(out[out.length-1].rest||0)+(+(d||1));continue}out.push({...parseN(s),d:+(d||1),bar});bar=false}return out};
 const hz=m=>440*2**((m-69)/12);
 
 /* ============ GUARDADO ============ */
@@ -383,7 +393,7 @@ $('manual').onclick=()=>{if(idx<notes.length){success()}};
 $('tempo').oninput=e=>{$('tempoV').textContent=e.target.value;if(song){save.tempo[song.id]=+e.target.value;store()}};
 $('hear').onclick=()=>{const c=ctx();busy=true;tone(notes[Math.min(idx,notes.length-1)].midi,c.currentTime+.02,1.2);setTimeout(()=>{busy=false;hist=[]},1400)};
 $('listen').onclick=()=>{const c=ctx(),b=60/+$('tempo').value;let t=c.currentTime+.05;busy=true;
- for(const n of notes){tone(n.midi,t,n.d*b*.92);t+=n.d*b}
+ for(const n of notes){tone(n.midi,t,n.d*b*.92);t+=(n.d+(n.rest||0))*b}
  setTimeout(()=>{busy=false;hist=[]},(t-c.currentTime)*1000+200)};
 
 /* ---- juego de posiciones ---- */
